@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cancel Booking | FoodieFy</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      background: #f5f5f5;
+    }
+
+    .container {
+      background: white;
+      padding: 20px;
+      width: 400px;
+      margin: auto;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #ccc;
+    }
+
+    .booking-item {
+      background: #eee;
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+      text-align: left;
+    }
+
+    button {
+      margin-top: 5px;
+      padding: 5px 10px;
+      background: red;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    button:hover {
+      background: darkred;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>❌ Cancel Booking</h1>
+
+  <div class="container" id="booking-list"></div>
+  <p id="status-msg"></p>
+
+  <script>
+    function cancelBooking(date, bookingObj) {
+      let bookings = JSON.parse(localStorage.getItem(date)) || [];
+
+      // Remove exact booking (match all fields)
+      bookings = bookings.filter(b =>
+        !(b.slot === bookingObj.slot &&
+          b.name === bookingObj.name &&
+          b.seats == bookingObj.seats)
+      );
+
+      if (bookings.length > 0) {
+        localStorage.setItem(date, JSON.stringify(bookings));
+      } else {
+        localStorage.removeItem(date);
+      }
+
+      document.getElementById("status-msg").textContent =
+        `❌ Booking cancelled for ${bookingObj.name} on ${date} at ${bookingObj.slot}`;
+
+      loadBookings();
+    }
+
+    function loadBookings() {
+      const container = document.getElementById("booking-list");
+      container.innerHTML = "";
+
+      const allDates = Object.keys(localStorage);
+
+      if (allDates.length === 0) {
+        container.innerHTML = "<p>No bookings found.</p>";
+        return;
+      }
+
+      allDates.forEach(date => {
+        const bookings = JSON.parse(localStorage.getItem(date));
+
+        bookings.forEach(b => {
+          const item = document.createElement("div");
+          item.className = "booking-item";
+
+          const time = b.slot;
+          const name = b.name;
+          const seats = b.seats;
+
+          item.innerHTML = `
+            📅 <b>Date:</b> ${date} <br>
+            🕒 <b>Time:</b> ${time} <br>
+            👤 <b>Name:</b> ${name} <br>
+            🪑 <b>Seats:</b> ${seats} <br>
+          `;
+
+          const btn = document.createElement("button");
+          btn.textContent = "Cancel";
+          btn.onclick = () => cancelBooking(date, b);
+
+          item.appendChild(btn);
+          container.appendChild(item);
+        });
+      });
+    }
+
+    window.onload = loadBookings;
+  </script>
+
+</body>
+</html>

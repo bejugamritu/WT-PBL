@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Book a Table | FoodieFy</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      background: #f5f5f5;
+    }
+
+    .container {
+      background: white;
+      padding: 20px;
+      width: 300px;
+      margin: auto;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #ccc;
+    }
+
+    input {
+      width: 90%;
+      padding: 8px;
+      margin: 8px 0;
+    }
+
+    .slots {
+      margin: 10px 0;
+    }
+
+    .slot {
+      margin: 5px;
+      padding: 8px 12px;
+      cursor: pointer;
+      border: none;
+      background: #ddd;
+      border-radius: 5px;
+    }
+
+    .slot.selected {
+      background: green;
+      color: white;
+    }
+
+    .slot.disabled {
+      background: gray;
+      cursor: not-allowed;
+    }
+
+    button {
+      padding: 10px 15px;
+      background: orange;
+      border: none;
+      color: white;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    button:hover {
+      background: darkorange;
+    }
+
+    #status-msg {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>📝 Book a Table</h1>
+
+  <div class="container">
+
+    <!-- Name -->
+    <label>Your Name:</label><br>
+    <input type="text" id="name" placeholder="Enter your name" />
+
+    <!-- Seats -->
+    <label>Number of Seats:</label><br>
+    <input type="number" id="seats" min="1" placeholder="Enter seats" />
+
+    <!-- Date -->
+    <label>Select Date:</label><br>
+    <input type="date" id="booking-date" />
+
+    <!-- Slots -->
+    <div class="slots" id="slots"></div>
+
+    <!-- Button -->
+    <button onclick="confirmBooking()">Confirm Booking</button>
+
+    <p id="status-msg"></p>
+
+  </div>
+
+  <script>
+    const slots = ["12:00 PM", "1:00 PM", "2:00 PM", "6:00 PM", "7:00 PM", "8:00 PM"];
+    let selectedSlot = "";
+
+    function loadSlots() {
+      const date = document.getElementById("booking-date").value;
+      const container = document.getElementById("slots");
+      container.innerHTML = "";
+
+      if (!date) return;
+
+      const booked = JSON.parse(localStorage.getItem(date)) || [];
+
+      slots.forEach(slot => {
+        const btn = document.createElement("button");
+        btn.textContent = slot;
+        btn.className = "slot";
+
+        // Disable already booked slots
+        if (booked.some(b => b.slot === slot)) {
+          btn.disabled = true;
+          btn.classList.add("disabled");
+        }
+
+        btn.onclick = () => {
+          selectedSlot = slot;
+
+          document.querySelectorAll(".slot")
+            .forEach(b => b.classList.remove("selected"));
+
+          btn.classList.add("selected");
+        };
+
+        container.appendChild(btn);
+      });
+    }
+
+    function confirmBooking() {
+      const date = document.getElementById("booking-date").value;
+      const name = document.getElementById("name").value;
+      const seats = document.getElementById("seats").value;
+
+      if (!date || !selectedSlot || !name || !seats) {
+        document.getElementById("status-msg").textContent =
+          "❗ Please fill all details (name, seats, date, slot).";
+        return;
+      }
+
+      const booked = JSON.parse(localStorage.getItem(date)) || [];
+
+      // Save full booking details
+      booked.push({
+        slot: selectedSlot,
+        name: name,
+        seats: seats
+      });
+
+      localStorage.setItem(date, JSON.stringify(booked));
+
+      document.getElementById("status-msg").textContent =
+        `✅ Booking confirmed for ${name} on ${date} at ${selectedSlot} for ${seats} seats`;
+
+      // Reset fields
+      selectedSlot = "";
+      document.getElementById("name").value = "";
+      document.getElementById("seats").value = "";
+
+      loadSlots();
+    }
+
+    document.getElementById("booking-date")
+      .addEventListener("change", loadSlots);
+  </script>
+
+</body>
+</html>

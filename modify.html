@@ -1,0 +1,240 @@
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  text-align: center;
+  margin: 0;
+  padding: 0;
+}
+
+/* Main container */
+.booking-container {
+  background: #fff;
+  width: 450px;
+  margin: 40px auto;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+/* Heading */
+h2 {
+  margin-bottom: 15px;
+}
+
+/* Booking buttons (list) */
+#booking-list button {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #e3e3e3;
+  cursor: pointer;
+  text-align: left;
+  transition: 0.3s;
+}
+
+#booking-list button:hover {
+  background: #d0d0d0;
+}
+
+/* Slot grid */
+.slots-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+/* Slot buttons */
+.slots-grid button {
+  margin: 5px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #ddd;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+/* Hover */
+.slots-grid button:hover {
+  background: #bbb;
+}
+
+/* Selected slot */
+.slots-grid button.selected {
+  background: green;
+  color: white;
+}
+
+/* Disabled slot */
+.slots-grid button.disabled {
+  background: gray;
+  color: white;
+  cursor: not-allowed;
+}
+
+/* Date input */
+input[type="date"] {
+  margin-top: 10px;
+  padding: 8px;
+  width: 80%;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+/* Update button */
+button[onclick="applyModification()"] {
+  margin-top: 15px;
+  padding: 10px 15px;
+  border: none;
+  background: #28a745;
+  color: white;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+button[onclick="applyModification()"]:hover {
+  background: #218838;
+}
+
+/* Status message */
+#status-msg {
+  margin-top: 10px;
+  font-weight: bold;
+}
+</style>
+<div class="booking-container">
+  <h2>Select Booking to Modify</h2>
+  <div id="booking-list"></div>
+
+  <div id="new-slot-section" style="display:none;">
+    <label>New Date: <input type="date" id="new-date"></label>
+    <div id="new-slots" class="slots-grid"></div>
+    <button onclick="applyModification()">Update Booking</button>
+    <p id="status-msg"></p>
+  </div>
+</div>
+
+<script>
+  let currentBooking = null;
+
+  function loadBookingsForModification() {
+    const container = document.getElementById("booking-list");
+    container.innerHTML = "";
+    const allDates = Object.keys(localStorage);
+
+    if (allDates.length === 0) {
+      container.innerHTML = "<p>No bookings available to modify.</p>";
+      return;
+    }
+
+    allDates.forEach(date => {
+      const bookings = JSON.parse(localStorage.getItem(date));
+
+      bookings.forEach(b => {
+        const btn = document.createElement("button");
+
+        // Handle object format
+        const time = b.slot;
+        const name = b.name;
+        const seats = b.seats;
+
+        btn.textContent = `📅 ${date} | 🕒 ${time} | 👤 ${name} | 🪑 ${seats}`;
+        btn.onclick = () => selectBookingToModify(date, b);
+
+        container.appendChild(btn);
+      });
+    });
+  }
+
+  function selectBookingToModify(date, bookingObj) {
+    currentBooking = { ...bookingObj, oldDate: date };
+
+    document.getElementById("new-slot-section").style.display = "block";
+    document.getElementById("new-date").value = "";
+    document.getElementById("new-slots").innerHTML = "";
+  }
+
+  document.getElementById("new-date").addEventListener("change", function () {
+    const date = this.value;
+    const container = document.getElementById("new-slots");
+    container.innerHTML = "";
+
+    const bookedSlots = JSON.parse(localStorage.getItem(date)) || [];
+    const slots = ["12:00 PM", "1:00 PM", "2:00 PM", "6:00 PM", "7:00 PM", "8:00 PM"];
+
+    slots.forEach(slot => {
+      const btn = document.createElement("button");
+      btn.textContent = slot;
+
+      // FIX: check using .some()
+      if (bookedSlots.some(b => b.slot === slot)) {
+        btn.disabled = true;
+        btn.classList.add("disabled");
+      }
+
+      btn.onclick = () => {
+        document.querySelectorAll("#new-slots button")
+          .forEach(b => b.classList.remove("selected"));
+
+        btn.classList.add("selected");
+
+        currentBooking.newDate = date;
+        currentBooking.newSlot = slot;
+      };
+
+      container.appendChild(btn);
+    });
+  });
+
+  function applyModification() {
+    if (!currentBooking || !currentBooking.newDate || !currentBooking.newSlot) {
+      document.getElementById("status-msg").textContent =
+        "❗ Please select a new date and slot.";
+      return;
+    }
+
+    // 🔴 Remove old booking (object comparison)
+    let oldBookings = JSON.parse(localStorage.getItem(currentBooking.oldDate)) || [];
+
+    oldBookings = oldBookings.filter(b =>
+      !(b.slot === currentBooking.slot &&
+        b.name === currentBooking.name &&
+        b.seats == currentBooking.seats)
+    );
+
+    if (oldBookings.length > 0) {
+      localStorage.setItem(currentBooking.oldDate, JSON.stringify(oldBookings));
+    } else {
+      localStorage.removeItem(currentBooking.oldDate);
+    }
+
+    // 🟢 Add updated booking (keep same name & seats)
+    let newBookings = JSON.parse(localStorage.getItem(currentBooking.newDate)) || [];
+
+    newBookings.push({
+      slot: currentBooking.newSlot,
+      name: currentBooking.name,
+      seats: currentBooking.seats
+    });
+
+    localStorage.setItem(currentBooking.newDate, JSON.stringify(newBookings));
+
+    document.getElementById("status-msg").textContent =
+      `✅ Booking updated for ${currentBooking.name} to ${currentBooking.newDate} at ${currentBooking.newSlot}`;
+
+    // Reset
+    document.getElementById("new-slot-section").style.display = "none";
+    currentBooking = null;
+
+    loadBookingsForModification();
+  }
+
+  window.onload = loadBookingsForModification;
+</script>
